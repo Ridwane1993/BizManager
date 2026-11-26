@@ -106,6 +106,8 @@ Les e-mails seront écrits dans `storage/logs/laravel.log` au lieu d’être ré
 | 5.7 | Modifier une vente en brouillon | Lignes produits conservées, totaux recalculés | [ ] | |
 | 5.8 | Filtrer les ventes par statut et par dates | Résultats cohérents | [ ] | |
 
+> **Note** : l’annulation d’une vente validée crée un mouvement compensatoire `return` (par exemple `+3`) sans supprimer la sortie `-3`. L’historique reste auditable et le stock net revient à sa valeur initiale.
+
 ---
 
 ## 6. Achats : workflow brouillon → réception → annulation
