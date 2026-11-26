@@ -54,7 +54,10 @@ class InventoryWorkflowTest extends TestCase
             'quantity' => 4,
         ]);
 
-        $this->get(route('sales.show', $sale))->assertOk();
+        $this->get(route('sales.index'))->assertSee('50,00');
+        $this->get(route('sales.show', $sale))
+            ->assertOk()
+            ->assertSee('50,00');
         $this->get(route('sales.edit', $sale))->assertOk();
         $this->put(route('sales.update', $sale), [
             'client_id' => $client->getKey(),
@@ -276,7 +279,10 @@ class InventoryWorkflowTest extends TestCase
             'quantity' => 4,
         ]);
 
-        $this->get(route('purchases.show', $purchase))->assertOk();
+        $this->get(route('purchases.index'))->assertSee('29,00');
+        $this->get(route('purchases.show', $purchase))
+            ->assertOk()
+            ->assertSee('29,00');
         $this->get(route('purchases.edit', $purchase))->assertOk();
         $this->put(route('purchases.update', $purchase), [
             'supplier_id' => $supplier->getKey(),

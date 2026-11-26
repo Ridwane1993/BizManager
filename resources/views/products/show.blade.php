@@ -70,14 +70,14 @@
                 <div class="col-md-6 col-lg-4">
                     <small class="text-muted d-block">Prix d'achat</small>
                     <strong>
-                        {{ number_format($product->purchase_price, 0, ',', ' ') }} FCFA
+                        {{ number_format($product->purchase_price, 2, ',', ' ') }} FCFA
                     </strong>
                 </div>
 
                 <div class="col-md-6 col-lg-4">
                     <small class="text-muted d-block">Prix de vente</small>
                     <strong>
-                        {{ number_format($product->selling_price, 0, ',', ' ') }} FCFA
+                        {{ number_format($product->selling_price, 2, ',', ' ') }} FCFA
                     </strong>
                 </div>
 

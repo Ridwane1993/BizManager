@@ -216,7 +216,7 @@
 
                                         {{ number_format(
                                             $purchase->total_amount,
-                                            0,
+                                            2,
                                             ',',
                                             ' '
                                         ) }}

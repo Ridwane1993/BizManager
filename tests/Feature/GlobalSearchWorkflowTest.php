@@ -72,7 +72,7 @@ class GlobalSearchWorkflowTest extends TestCase
             ->assertSee('Dépenses')
             ->assertSee('Transit expense')
             ->assertSee('Monthly transport')
-            ->assertSee('125 FCFA')
+            ->assertSee('125,00 FCFA')
             ->assertSee(route('expenses.show', $expense))
             ->assertDontSee('Hidden Transit Supplier')
             ->assertDontSee('PUR-HIDDEN-001')

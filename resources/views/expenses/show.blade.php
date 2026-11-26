@@ -112,7 +112,7 @@
                 </div>
 
                 <h5 class="mb-0 text-primary">
-                    {{ number_format($expense->amount, 0, ',', ' ') }}
+                    {{ number_format($expense->amount, 2, ',', ' ') }}
                     FCFA
                 </h5>
 

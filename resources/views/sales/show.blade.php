@@ -296,7 +296,7 @@
 
                                 {{ number_format(
                                     $item->unit_price,
-                                    0,
+                                    2,
                                     ',',
                                     ' '
                                 ) }}
@@ -310,7 +310,7 @@
 
                                 {{ number_format(
                                     $item->subtotal,
-                                    0,
+                                    2,
                                     ',',
                                     ' '
                                 ) }}
@@ -362,7 +362,7 @@
 
                             {{ number_format(
                                 $sale->total_amount,
-                                0,
+                                2,
                                 ',',
                                 ' '
                             ) }}

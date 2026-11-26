@@ -122,7 +122,7 @@
                                     <span class="text-muted">— {{ $expense->description }}</span>
                                 @endif
                             </span>
-                            <span class="text-nowrap">{{ number_format($expense->amount, 0, ',', ' ') }} FCFA</span>
+                            <span class="text-nowrap">{{ number_format($expense->amount, 2, ',', ' ') }} FCFA</span>
                         </a>
                     @endforeach
                 </div>

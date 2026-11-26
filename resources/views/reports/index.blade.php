@@ -79,7 +79,7 @@
                         <div>
                             <h2 class="h6 text-muted">Ventes terminées</h2>
                             <div class="h3 mb-1">
-                                {{ number_format((float) $salesSummary->total_amount, 0, ',', ' ') }}
+                                {{ number_format((float) $salesSummary->total_amount, 2, ',', ' ') }}
                                 FCFA
                             </div>
                             <p class="mb-0 text-muted">
@@ -106,7 +106,7 @@
                         <div>
                             <h2 class="h6 text-muted">Achats reçus</h2>
                             <div class="h3 mb-1">
-                                {{ number_format((float) $purchaseSummary->total_amount, 0, ',', ' ') }}
+                                {{ number_format((float) $purchaseSummary->total_amount, 2, ',', ' ') }}
                                 FCFA
                             </div>
                             <p class="mb-0 text-muted">
@@ -133,7 +133,7 @@
                         <div>
                             <h2 class="h6 text-muted">Dépenses enregistrées</h2>
                             <div class="h3 mb-1">
-                                {{ number_format((float) $expenseSummary->total_amount, 0, ',', ' ') }}
+                                {{ number_format((float) $expenseSummary->total_amount, 2, ',', ' ') }}
                                 FCFA
                             </div>
                             <p class="mb-0 text-muted">

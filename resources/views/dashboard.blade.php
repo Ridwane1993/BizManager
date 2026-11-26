@@ -67,7 +67,7 @@
                 </div>
 
                 <h3>
-                    {{ number_format($totalSales, 0, ',', ' ') }}
+                    {{ number_format($totalSales, 2, ',', ' ') }}
                     FCFA
                 </h3>
 
@@ -276,7 +276,7 @@
 
                 <h3>
 
-                    {{ number_format($totalExpenses, 0, ',', ' ') }}
+                    {{ number_format($totalExpenses, 2, ',', ' ') }}
 
                     FCFA
 
@@ -348,7 +348,7 @@
                 </div>
 
                 <h3>
-                    {{ number_format($unpaidInvoiceTotal, 0, ',', ' ') }}
+                    {{ number_format($unpaidInvoiceTotal, 2, ',', ' ') }}
                     FCFA
                 </h3>
 
@@ -629,7 +629,7 @@
                                     {{ $product['quantity_sold'] > 1 ? 'unités' : 'unité' }}
                                 </td>
                                 <td>
-                                    {{ number_format($product['total_revenue'], 0, ',', ' ') }}
+                                    {{ number_format($product['total_revenue'], 2, ',', ' ') }}
                                     FCFA
                                 </td>
                             </tr>
@@ -792,7 +792,7 @@
 
                                     {{ number_format(
                                         $sale->total_amount,
-                                        0,
+                                        2,
                                         ',',
                                         ' '
                                     ) }}

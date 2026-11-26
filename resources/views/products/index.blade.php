@@ -247,7 +247,7 @@
 
                                     {{ number_format(
                                         $product->purchase_price,
-                                        0,
+                                        2,
                                         ',',
                                         ' '
                                     ) }}
@@ -266,7 +266,7 @@
 
                                         {{ number_format(
                                             $product->selling_price,
-                                            0,
+                                            2,
                                             ',',
                                             ' '
                                         ) }}

@@ -185,7 +185,7 @@
                                     <td>
 
                                         <strong>
-                                            {{ number_format($expense->amount, 0, ',', ' ') }}
+                                            {{ number_format($expense->amount, 2, ',', ' ') }}
                                             FCFA
                                         </strong>
 

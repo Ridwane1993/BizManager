@@ -227,7 +227,7 @@
 
                                             {{ number_format(
                                                 $sale->total_amount,
-                                                0,
+                                                2,
                                                 ',',
                                                 ' '
                                             ) }}

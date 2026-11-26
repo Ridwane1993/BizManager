@@ -246,7 +246,7 @@ Les e-mails seront écrits dans `storage/logs/laravel.log` au lieu d’être ré
 
 | # | Scénario | Gravité | Description | Correctif proposé |
 |---|---|---|---|---|
-| | | Bloquant / Mineur | | |
+| 1 | 5.1 | Mineur | Le total d’une vente à `28,50` s’affichait `29` en liste et en fiche | Corrigé : tous les montants FCFA sont affichés avec 2 décimales |
 
 ### Conclusion
 

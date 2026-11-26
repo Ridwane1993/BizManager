@@ -269,7 +269,7 @@
 
                         {{ number_format(
                             $purchase->total_amount,
-                            0,
+                            2,
                             ',',
                             ' '
                         ) }}
@@ -387,7 +387,7 @@
 
                                     {{ number_format(
                                         $item->unit_price,
-                                        0,
+                                        2,
                                         ',',
                                         ' '
                                     ) }}
@@ -403,7 +403,7 @@
 
                                         {{ number_format(
                                             $item->subtotal,
-                                            0,
+                                            2,
                                             ',',
                                             ' '
                                         ) }}
@@ -453,7 +453,7 @@
 
                                 {{ number_format(
                                     $purchase->total_amount,
-                                    0,
+                                    2,
                                     ',',
                                     ' '
                                 ) }}
