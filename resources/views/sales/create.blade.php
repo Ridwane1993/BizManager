@@ -514,7 +514,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // ==================================================
     function formatNumber(number) {
 
-        return new Intl.NumberFormat('fr-FR').format(number);
+        return new Intl.NumberFormat('fr-FR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(number);
 
     }
 

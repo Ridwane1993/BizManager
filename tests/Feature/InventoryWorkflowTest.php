@@ -26,7 +26,9 @@ class InventoryWorkflowTest extends TestCase
         $client = Client::create(['name' => 'Inventory client']);
         $product = $this->createProduct('SALE-001', 10, 12.50);
 
-        $this->get(route('sales.create'))->assertOk();
+        $this->get(route('sales.create'))
+            ->assertOk()
+            ->assertSee('minimumFractionDigits: 2', false);
         $this->post(route('sales.store'), [
             'client_id' => $client->getKey(),
             'sale_date' => now()->toDateString(),
