@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreInvoicePaymentRequest;
 use App\Http\Requests\StoreInvoiceRequest;
 use App\Http\Requests\UpdateInvoicePaymentStatusRequest;
+use App\Http\Requests\UpdateInvoiceRequest;
 use App\Mail\InvoiceMail;
 use App\Models\Invoice;
 use App\Models\InvoicePayment;
@@ -180,6 +181,57 @@ class InvoiceController extends Controller
     }
 
     /**
+     * Affiche le formulaire de correction d'une facture non envoyée et non réglée.
+     */
+    public function edit(Invoice $invoice)
+    {
+        abort_unless(
+            $invoice->isCorrectable(),
+            403,
+            'Cette facture ne peut plus être corrigée.'
+        );
+
+        return view('invoices.edit', compact('invoice'));
+    }
+
+    /**
+     * Corrige les champs non figés et recalcule les montants.
+     */
+    public function update(UpdateInvoiceRequest $request, Invoice $invoice)
+    {
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($invoice, $validated): void {
+            $invoice = Invoice::whereKey($invoice->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $invoice->isCorrectable(),
+                403,
+                'Cette facture ne peut plus être corrigée.'
+            );
+
+            $subtotal = (float) $invoice->subtotal;
+            $taxRate = (float) $validated['tax_rate'];
+            $taxAmount = round($subtotal * $taxRate / 100, 2);
+
+            $invoice->update([
+                'tax_rate' => $taxRate,
+                'tax_amount' => $taxAmount,
+                'total_amount' => round($subtotal + $taxAmount, 2),
+                'due_date' => $validated['due_date']
+                    ?? $invoice->due_date->toDateString(),
+                'notes' => $validated['notes'] ?? null,
+            ]);
+        });
+
+        return redirect()
+            ->route('invoices.show', $invoice)
+            ->with('success', 'Facture corrigée avec succès.');
+    }
+
+    /**
      * Génère le PDF de la facture côté serveur.
      */
     public function pdf(Invoice $invoice, InvoicePdfGenerator $generator)
@@ -263,5 +315,58 @@ class InvoiceController extends Controller
         return redirect()
             ->route('invoices.show', $invoice)
             ->with('success', 'Statut de paiement mis à jour.');
+    }
+
+    /**
+     * Supprime un paiement saisi par erreur et recalcule le statut.
+     */
+    public function destroyPayment(Invoice $invoice, InvoicePayment $payment)
+    {
+        abort_unless(
+            (int) $payment->invoice_id === (int) $invoice->getKey(),
+            404
+        );
+
+        DB::transaction(function () use ($invoice, $payment): void {
+            $invoice = Invoice::whereKey($invoice->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            InvoicePayment::whereKey($payment->getKey())
+                ->where('invoice_id', $invoice->getKey())
+                ->delete();
+
+            $invoice->refreshPaymentStatus();
+        });
+
+        return redirect()
+            ->route('invoices.show', $invoice)
+            ->with('success', 'Paiement supprimé. Statut recalculé.');
+    }
+
+    /**
+     * Supprime une facture non envoyée afin de permettre une nouvelle émission.
+     */
+    public function destroy(Invoice $invoice)
+    {
+        abort_unless(
+            $invoice->isCorrectable(),
+            403,
+            'Cette facture ne peut pas être supprimée.'
+        );
+
+        DB::transaction(function () use ($invoice): void {
+            $invoice = Invoice::whereKey($invoice->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $invoice->items()->delete();
+            $invoice->payments()->delete();
+            $invoice->delete();
+        });
+
+        return redirect()
+            ->route('sales.show', $invoice->sale_id)
+            ->with('success', 'Facture supprimée. Vous pouvez la recréer depuis la vente.');
     }
 }

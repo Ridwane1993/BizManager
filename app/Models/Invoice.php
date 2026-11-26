@@ -100,4 +100,15 @@ class Invoice extends Model
             'paid_at' => $status === 'paid' ? now() : null,
         ]);
     }
+
+    /**
+     * Une facture n'est corrigeable que si elle n'a pas encore été envoyée,
+     * réglée ou associée à un paiement.
+     */
+    public function isCorrectable(): bool
+    {
+        return $this->payment_status === 'unpaid'
+            && $this->sent_at === null
+            && ! $this->payments()->exists();
+    }
 }

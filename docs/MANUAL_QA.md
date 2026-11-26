@@ -152,6 +152,11 @@ Les e-mails seront écrits dans `storage/logs/laravel.log` au lieu d’être ré
 | 8.10 | Compléter le paiement | Statut « Payée » | [ ] | |
 | 8.11 | Marquer manuellement payée / non payée | Statut mis à jour | [ ] | |
 | 8.12 | Tenter d’annuler une vente facturée | Refusé | [ ] | |
+| 8.13 | Corriger une facture non envoyée, non réglée et sans paiement | Taux, échéance et notes modifiables ; totaux recalculés | [ ] | |
+| 8.14 | Supprimer un paiement saisi par erreur | Paiement retiré, statut et restant dus recalculés | [ ] | |
+| 8.15 | Supprimer une facture non envoyée puis la recréer depuis la vente | Suppression autorisée, nouvelle facture possible | [ ] | |
+
+> **Règle de correction** : le client, les produits et les prix unitaires restent figés. Une facture envoyée, réglée ou déjà associée à un paiement ne peut plus être corrigée ni supprimée.
 
 ---
 

@@ -32,6 +32,21 @@
                         </button>
                     </form>
                 @endif
+                @if ($invoice->payment_status === 'unpaid'
+                    && $invoice->sent_at === null
+                    && $invoice->payments->isEmpty())
+                    <a href="{{ route('invoices.edit', $invoice) }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-pencil me-1"></i> Corriger
+                    </a>
+                    <form method="POST" action="{{ route('invoices.destroy', $invoice) }}"
+                        onsubmit="return confirm('Supprimer cette facture ? Vous pourrez la recréer depuis la vente.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-outline-danger">
+                            <i class="bi bi-trash me-1"></i> Supprimer
+                        </button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('invoices.payment-status', $invoice) }}">
                     @csrf
                     @method('PATCH')
@@ -157,6 +172,7 @@
                                     <th>Date</th>
                                     <th>Note</th>
                                     <th class="text-end">Montant</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -165,6 +181,19 @@
                                         <td>{{ $payment->paid_at->format('d/m/Y') }}</td>
                                         <td>{{ $payment->note ?: '—' }}</td>
                                         <td class="text-end">{{ number_format($payment->amount, 2, ',', ' ') }} FCFA</td>
+                                        <td class="text-end">
+                                            @can('update', $invoice)
+                                                <form method="POST" action="{{ route('invoices.payments.destroy', [$invoice, $payment]) }}"
+                                                    onsubmit="return confirm('Supprimer ce paiement ? Le statut de la facture sera recalculé.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                        <span class="visually-hidden">Supprimer le paiement</span>
+                                                    </button>
+                                                </form>
+                                            @endcan
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>

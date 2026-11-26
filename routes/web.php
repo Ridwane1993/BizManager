@@ -78,6 +78,27 @@ Route::middleware('auth')->group(function () {
         ->name('invoices.show')
         ->middleware('can:view,invoice');
 
+    Route::get('/invoices/{invoice}/edit', [
+        InvoiceController::class,
+        'edit',
+    ])
+        ->name('invoices.edit')
+        ->middleware('can:update,invoice');
+
+    Route::put('/invoices/{invoice}', [
+        InvoiceController::class,
+        'update',
+    ])
+        ->name('invoices.update')
+        ->middleware('can:update,invoice');
+
+    Route::delete('/invoices/{invoice}', [
+        InvoiceController::class,
+        'destroy',
+    ])
+        ->name('invoices.destroy')
+        ->middleware('can:update,invoice');
+
     Route::patch('/invoices/{invoice}/payment-status', [
         InvoiceController::class,
         'updatePaymentStatus',
@@ -104,6 +125,13 @@ Route::middleware('auth')->group(function () {
         'storePayment',
     ])
         ->name('invoices.payments.store')
+        ->middleware('can:update,invoice');
+
+    Route::delete('/invoices/{invoice}/payments/{payment}', [
+        InvoiceController::class,
+        'destroyPayment',
+    ])
+        ->name('invoices.payments.destroy')
         ->middleware('can:update,invoice');
 
     // categories
