@@ -5,10 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Paddle\Billable;
 
 class Company extends Model
 {
-    use HasFactory;
+    use Billable, HasFactory;
 
     /**
      * Attributs pouvant être assignés en masse.
@@ -19,7 +20,15 @@ class Company extends Model
         'email',
         'phone',
         'address',
+        'trial_ends_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'trial_ends_at' => 'datetime',
+        ];
+    }
 
     /**
      * Utilisateurs de l'entreprise.

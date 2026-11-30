@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Support\CompanySubscription;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -106,6 +107,19 @@ class CreateNewUser implements CreatesNewUsers
                     ]);
                 }
 
+                if (config('billing.enabled', true) && ! CompanySubscription::hasAccess($company)) {
+                    throw ValidationException::withMessages([
+                        'join_code' => 'L’entreprise n’a pas d’abonnement actif. Demandez à un administrateur de régulariser la situation.',
+                    ]);
+                }
+
+                $limit = CompanySubscription::userLimit($company);
+                if ($limit !== null && $company->users()->count() >= $limit) {
+                    throw ValidationException::withMessages([
+                        'join_code' => 'L’entreprise a atteint la limite d’utilisateurs de son plan. Contactez un administrateur.',
+                    ]);
+                }
+
                 $user = $company->users()->create([
                     'name' => $input['name'],
                     'email' => $input['email'],
@@ -132,6 +146,8 @@ class CreateNewUser implements CreatesNewUsers
             $company = Company::create([
                 'name' => $input['company_name'],
                 'slug' => $slug,
+                'email' => $input['email'],
+                'trial_ends_at' => now()->addDays(max((int) config('billing.trial_days', 14), 0)),
             ]);
 
             return $company->users()->create([

@@ -238,6 +238,25 @@ Les e-mails seront écrits dans `storage/logs/laravel.log` au lieu d’être ré
 
 ---
 
+## 15. Abonnements et essai
+
+| # | Scénario | Résultat attendu | OK | Observé |
+|---|---|---|---|---|
+| 15.1 | Créer une nouvelle entreprise | Essai initial de 14 jours (ou `BILLING_TRIAL_DAYS`), accès aux modules métier | [ ] | |
+| 15.2 | Passer `trial_ends_at` dans le passé puis ouvrir une page métier | Redirection vers `/billing` avec message explicite | [ ] | |
+| 15.3 | Ouvrir `/billing` | Statut, plan actuel et nombre d’utilisateurs cohérents | [ ] | |
+| 15.4 | Ajouter un utilisateur au-delà de la limite du plan | Refus avec message, aucun utilisateur créé | [ ] | |
+| 15.5 | S’inscrire avec un code d’invitation d’une entreprise sans abonnement ni essai | Refusé sur `join_code` | [ ] | |
+| 15.6 | Lancer un checkout sans clés Paddle configurées | Message d’erreur explicite, pas de page 500 | [ ] | |
+| 15.7 | Lancer un checkout avec des clés Paddle sandbox valides | Overlay Paddle affiché, retour vers `/billing` après paiement | [ ] | |
+| 15.8 | Envoyer un webhook Paddle signé vers `POST /paddle/webhook` | Webhook accepté, abonnement enregistré localement | [ ] | |
+| 15.9 | Exécuter `php artisan billing:backfill-trials --dry-run` | Entreprises concernées listées, base inchangée | [ ] | |
+| 15.10 | Exécuter `php artisan billing:backfill-trials` | Essai accordé aux entreprises sans abonnement ni essai | [ ] | |
+
+> **Note** : le webhook Paddle nécessite une URL publiquement accessible (ngrok ou équivalent en développement) et le secret `PADDLE_WEBHOOK_SECRET`. Utilisez des identifiants sandbox tant que `PADDLE_SANDBOX=true`.
+
+---
+
 ## Synthèse
 
 | Indicateur | Valeur |

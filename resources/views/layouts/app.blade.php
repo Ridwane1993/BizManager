@@ -296,6 +296,18 @@
                     </div>
 
 
+                    {{-- Abonnement --}}
+                    <a href="{{ route('billing.index') }}"
+                        class="sidebar-link {{ request()->routeIs('billing.*') ? 'active' : '' }}">
+
+                        <i class="bi bi-credit-card"></i>
+
+                        <span>
+                            Abonnement
+                        </span>
+
+                    </a>
+
                     {{-- Profil --}}
                     <a href="{{ route('profile.edit') }}"
                         class="sidebar-link {{ request()->routeIs('profile.*') ? 'active' : '' }}">

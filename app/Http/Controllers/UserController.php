@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\CompanySubscription;
 use App\Support\UserCompanyScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,13 @@ class UserController extends Controller
         ]);
 
         $company = UserCompanyScope::companyFor($request->user());
+
+        $limit = CompanySubscription::userLimit($company);
+        if ($limit !== null && $company->users()->count() >= $limit) {
+            return redirect()
+                ->route('users.index')
+                ->with('error', "Limite d'utilisateurs atteinte pour votre plan ({$limit}). Passez à un plan supérieur.");
+        }
 
         $company->users()->create([
             'name' => $validated['name'],

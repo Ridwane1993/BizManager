@@ -14,6 +14,7 @@ BizManager est une application Laravel de gestion commerciale destinée aux peti
 - Suivi des mouvements de stock et des dépenses, avec catégories de dépenses et filtres par période, catégorie ou description.
 - Recherche globale de produits, clients, fournisseurs, ventes, achats, factures et dépenses.
 - Comptes utilisateurs, inscription, authentification et contrôle d’accès par rôle.
+- Abonnement SaaS via Laravel Cashier (Paddle) : essai initial, plans Starter/Pro/Business, limites d’utilisateurs par plan et gestion du moyen de paiement.
 
 ## Prérequis
 
@@ -71,9 +72,11 @@ vendor\bin\pint --test
 
 La suite de tests utilise SQLite en mémoire via `phpunit.xml` et ne doit pas écrire dans la base MySQL configurée pour l’application. `composer test:coverage` nécessite un pilote de couverture (PCOV ou Xdebug) et fait échouer la commande sous 50 % de couverture.
 
-## Accès et données
+## Accès, abonnements et données
 
 Les pages métier nécessitent une authentification. À l’inscription, un utilisateur peut créer une entreprise ou rejoindre une entreprise existante lorsque le flux d’inscription lui fournit un code d’accès. Ce code est valable 24 heures et à usage unique. Les opérations métier sont limitées à l’entreprise de l’utilisateur connecté et aux autorisations associées à son rôle.
+
+BizManager intègre un MVP d’abonnement SaaS via **Laravel Cashier (Paddle)**. Une entreprise nouvellement créée démarre avec une période d’essai (`BILLING_TRIAL_DAYS`, 14 jours par défaut), puis doit disposer d’un abonnement actif pour accéder aux modules métier. Les routes d’abonnement (`/billing`) restent accessibles aux utilisateurs authentifiés pour régulariser la situation, et `BILLING_ENABLED=false` désactive temporairement le contrôle d’accès. Configurez les variables `PADDLE_*` et les identifiants de prix dans `.env`, puis exposez le webhook Paddle vers `POST /paddle/webhook` (géré par Cashier).
 
 ## Déploiement en production
 
