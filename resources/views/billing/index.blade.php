@@ -99,6 +99,19 @@
                             @endif
                         </div>
                         <p class="text-muted">{{ $plan['description'] }}</p>
+                        <div class="mb-3">
+                            @if (! empty($plan['prices']['monthly']))
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="h4 mb-0">{{ $plan['prices']['monthly'] }}</span>
+                                    <span class="text-muted">/ mois</span>
+                                </div>
+                            @endif
+                            @if (! empty($plan['prices']['yearly']))
+                                <div class="small text-muted mt-1">
+                                    {{ ! empty($plan['prices']['monthly']) ? 'ou ' : '' }}{{ $plan['prices']['yearly'] }} / an
+                                </div>
+                            @endif
+                        </div>
                         <ul class="list-unstyled mb-4">
                             @foreach ($plan['features'] as $feature)
                                 <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>{{ $feature }}</li>

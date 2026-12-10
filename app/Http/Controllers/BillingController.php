@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\CompanySubscription;
+use App\Support\PlanPrices;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -103,7 +104,10 @@ class BillingController extends Controller
 
         $plans = collect(config('billing.plans'))
             ->map(function (array $plan, string $key): array {
-                return array_merge($plan, ['key' => $key]);
+                return array_merge($plan, [
+                    'key' => $key,
+                    'prices' => PlanPrices::forPlan($plan),
+                ]);
             })
             ->values();
 

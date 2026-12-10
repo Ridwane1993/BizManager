@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\CompanySubscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Stripe\Checkout\Session;
+use Stripe\Price;
 use Stripe\StripeClient;
 use Stripe\Subscription;
 use Tests\TestCase;
@@ -97,6 +98,73 @@ class BillingSubscriptionTest extends TestCase
             ->get(route('billing.index'))
             ->assertOk()
             ->assertSee('Abonnement');
+    }
+
+    public function test_billing_page_displays_stripe_plan_prices(): void
+    {
+        config([
+            'billing.plans.starter.monthly_price_id' => 'price_starter_monthly',
+            'billing.plans.starter.yearly_price_id' => 'price_starter_yearly',
+            'cashier.secret' => 'sk_test_123',
+        ]);
+
+        $this->fakeStripe();
+
+        $company = Company::create([
+            'name' => 'Pricing Co',
+            'slug' => 'pricing-co',
+        ]);
+
+        $user = User::factory()->create([
+            'company_id' => $company->id,
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('billing.index'))
+            ->assertOk()
+            ->assertSee('5 000 FCFA')
+            ->assertSee('50 000 FCFA')
+            ->assertSee('/ mois')
+            ->assertSee('/ an');
+    }
+
+    public function test_billing_page_renders_when_stripe_price_lookup_fails(): void
+    {
+        config([
+            'billing.plans.starter.monthly_price_id' => 'price_starter_monthly',
+            'cashier.secret' => 'sk_test_123',
+        ]);
+
+        $fake = new class
+        {
+            public object $prices;
+        };
+        $fake->prices = new class
+        {
+            public function retrieve(string $id): object
+            {
+                throw new \RuntimeException('Stripe indisponible');
+            }
+        };
+
+        $this->app->bind(StripeClient::class, fn () => $fake);
+
+        $company = Company::create([
+            'name' => 'Offline Pricing Co',
+            'slug' => 'offline-pricing-co',
+        ]);
+
+        $user = User::factory()->create([
+            'company_id' => $company->id,
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('billing.index'))
+            ->assertOk()
+            ->assertSee('Starter')
+            ->assertDontSee('FCFA');
     }
 
     public function test_checkout_redirects_to_stripe_checkout(): void
@@ -400,6 +468,8 @@ class BillingSubscriptionTest extends TestCase
             public object $billingPortal;
 
             public object $subscriptions;
+
+            public object $prices;
         };
 
         $fake->customers = new class
@@ -462,6 +532,24 @@ class BillingSubscriptionTest extends TestCase
                         ]],
                     ],
                 ]);
+            }
+        };
+
+        $fake->prices = new class
+        {
+            public function retrieve(string $id): Price
+            {
+                $prices = [
+                    'price_starter_monthly' => ['unit_amount' => 5000, 'currency' => 'xof'],
+                    'price_starter_yearly' => ['unit_amount' => 50000, 'currency' => 'xof'],
+                    'price_pro_monthly' => ['unit_amount' => 10000, 'currency' => 'xof'],
+                    'price_pro_yearly' => ['unit_amount' => 100000, 'currency' => 'xof'],
+                ];
+
+                return Price::constructFrom(array_merge(
+                    ['id' => $id],
+                    $prices[$id] ?? ['unit_amount' => 0, 'currency' => 'xof'],
+                ));
             }
         };
 
