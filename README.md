@@ -72,6 +72,8 @@ vendor\bin\pint --test
 
 La suite de tests utilise SQLite en mémoire via `phpunit.xml` et ne doit pas écrire dans la base MySQL configurée pour l’application. `composer test:coverage` nécessite un pilote de couverture (PCOV ou Xdebug) et fait échouer la commande sous 50 % de couverture.
 
+Pour vérifier les dépendances, lancez `composer audit` et `npm audit --omit=dev`. Les correctifs disponibles sont appliqués via `composer update` et `npm update`; les avis restants qui exigent une montée de version majeure (par exemple Laravel 12 → 13) doivent être planifiés séparément, avec une passe de tests complète.
+
 ## Accès, abonnements et données
 
 Les pages métier nécessitent une authentification. À l’inscription, un utilisateur peut créer une entreprise ou rejoindre une entreprise existante lorsque le flux d’inscription lui fournit un code d’accès. Ce code est valable 24 heures et à usage unique. Les opérations métier sont limitées à l’entreprise de l’utilisateur connecté et aux autorisations associées à son rôle.
@@ -111,6 +113,8 @@ php artisan optimize
 ```
 
 Les dossiers `storage/`, `bootstrap/cache/` et `public/build/` doivent être accessibles en écriture par le serveur web. `public/hot` ne doit **pas** exister en production : sa présence force Vite à utiliser le serveur de développement local.
+
+Si l’application est placée derrière un reverse proxy ou un load balancer, déclarez les proxies de confiance (`TrustProxies`) afin que Laravel détecte correctement le HTTPS et génère des URLs et cookies sécurisés. Vérifiez également que `storage/app/` est sauvegardé : il contient les PDF et pièces jointes générés.
 
 Le endpoint `GET /up` sert de health-check. Les journaux utilisent le canal `daily` (14 jours de rétention) dès que `LOG_STACK=daily` est défini.
 

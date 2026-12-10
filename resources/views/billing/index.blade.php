@@ -125,9 +125,5 @@
         @endforeach
     </div>
 
-    <div class="alert alert-info mt-4 mb-0">
-        <i class="bi bi-info-circle me-2"></i>
-        Configurez les prix Stripe via <code>STRIPE_*_PRICE_ID</code> et le webhook vers <code>{{ url('/stripe/webhook') }}</code>.
-    </div>
 </div>
 @endsection
