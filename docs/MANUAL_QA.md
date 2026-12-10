@@ -254,7 +254,7 @@ Les e-mails seront écrits dans `storage/logs/laravel.log` au lieu d’être ré
 | 15.10 | Exécuter `php artisan billing:backfill-trials` | Essai accordé aux entreprises sans abonnement ni essai | [ ] | |
 | 15.11 | Depuis `/billing`, choisir un autre plan alors qu’un abonnement est actif | Abonnement Stripe modifié, aucun second abonnement créé | [ ] | |
 | 15.12 | Depuis `/billing`, cliquer sur le plan déjà actif | Message informatif, aucun nouveau checkout | [ ] | |
-| 15.13 | Ouvrir `/billing` avec des prix Stripe configurés | Montants mensuel et annuel affichés (format FCFA), cohérents avec le dashboard Stripe | [ ] | |
+| 15.13 | Ouvrir `/billing` avec des prix Stripe configurés | Montants mensuel et annuel affichés en euros, cohérents avec le dashboard Stripe | [ ] | |
 | 15.14 | Rendre Stripe indisponible (clé invalide ou réseau coupé) puis ouvrir `/billing` | Page affichée sans montant, pas de page 500 | [ ] | |
 
 > **Note** : en développement, `stripe listen --forward-to http://127.0.0.1:8000/stripe/webhook` fournit le secret `STRIPE_WEBHOOK_SECRET` et relaie les événements. Utilisez les clés `pk_test_…` / `sk_test_…` tant que l’application n’est pas en production.

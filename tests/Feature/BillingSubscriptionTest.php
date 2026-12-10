@@ -123,8 +123,8 @@ class BillingSubscriptionTest extends TestCase
         $this->actingAs($user)
             ->get(route('billing.index'))
             ->assertOk()
-            ->assertSee('5 000 FCFA')
-            ->assertSee('50 000 FCFA')
+            ->assertSee('8,00 €')
+            ->assertSee('80,00 €')
             ->assertSee('/ mois')
             ->assertSee('/ an');
     }
@@ -164,7 +164,7 @@ class BillingSubscriptionTest extends TestCase
             ->get(route('billing.index'))
             ->assertOk()
             ->assertSee('Starter')
-            ->assertDontSee('FCFA');
+            ->assertDontSee('€');
     }
 
     public function test_checkout_redirects_to_stripe_checkout(): void
@@ -540,15 +540,15 @@ class BillingSubscriptionTest extends TestCase
             public function retrieve(string $id): Price
             {
                 $prices = [
-                    'price_starter_monthly' => ['unit_amount' => 5000, 'currency' => 'xof'],
-                    'price_starter_yearly' => ['unit_amount' => 50000, 'currency' => 'xof'],
-                    'price_pro_monthly' => ['unit_amount' => 10000, 'currency' => 'xof'],
-                    'price_pro_yearly' => ['unit_amount' => 100000, 'currency' => 'xof'],
+                    'price_starter_monthly' => ['unit_amount' => 800, 'currency' => 'eur'],
+                    'price_starter_yearly' => ['unit_amount' => 8000, 'currency' => 'eur'],
+                    'price_pro_monthly' => ['unit_amount' => 1500, 'currency' => 'eur'],
+                    'price_pro_yearly' => ['unit_amount' => 15000, 'currency' => 'eur'],
                 ];
 
                 return Price::constructFrom(array_merge(
                     ['id' => $id],
-                    $prices[$id] ?? ['unit_amount' => 0, 'currency' => 'xof'],
+                    $prices[$id] ?? ['unit_amount' => 0, 'currency' => 'eur'],
                 ));
             }
         };
