@@ -34,10 +34,9 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="BILLING_ENABLED" value="false"/>
-        <env name="PADDLE_API_KEY" value=""/>
-        <env name="PADDLE_SELLER_ID" value=""/>
-        <env name="PADDLE_CLIENT_SIDE_TOKEN" value=""/>
-        <env name="PADDLE_RETAIN_KEY" value=""/>
-        <env name="PADDLE_WEBHOOK_SECRET" value=""/>
+        <env name="STRIPE_KEY" value=""/>
+        <env name="STRIPE_SECRET" value=""/>
+        <env name="STRIPE_WEBHOOK_SECRET" value=""/>
+        <env name="CASHIER_CURRENCY" value="xof"/>
     </php>
 </phpunit>

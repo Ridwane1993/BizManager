@@ -14,7 +14,7 @@ BizManager est une application Laravel de gestion commerciale destinée aux peti
 - Suivi des mouvements de stock et des dépenses, avec catégories de dépenses et filtres par période, catégorie ou description.
 - Recherche globale de produits, clients, fournisseurs, ventes, achats, factures et dépenses.
 - Comptes utilisateurs, inscription, authentification et contrôle d’accès par rôle.
-- Abonnement SaaS via Laravel Cashier (Paddle) : essai initial, plans Starter/Pro/Business, limites d’utilisateurs par plan et gestion du moyen de paiement.
+- Abonnement SaaS via Laravel Cashier (Stripe) : essai initial, plans Starter/Pro/Business, limites d’utilisateurs par plan et gestion du moyen de paiement.
 
 ## Prérequis
 
@@ -76,7 +76,7 @@ La suite de tests utilise SQLite en mémoire via `phpunit.xml` et ne doit pas é
 
 Les pages métier nécessitent une authentification. À l’inscription, un utilisateur peut créer une entreprise ou rejoindre une entreprise existante lorsque le flux d’inscription lui fournit un code d’accès. Ce code est valable 24 heures et à usage unique. Les opérations métier sont limitées à l’entreprise de l’utilisateur connecté et aux autorisations associées à son rôle.
 
-BizManager intègre un MVP d’abonnement SaaS via **Laravel Cashier (Paddle)**. Une entreprise nouvellement créée démarre avec une période d’essai (`BILLING_TRIAL_DAYS`, 14 jours par défaut), puis doit disposer d’un abonnement actif pour accéder aux modules métier. Les routes d’abonnement (`/billing`) restent accessibles aux utilisateurs authentifiés pour régulariser la situation, et `BILLING_ENABLED=false` désactive temporairement le contrôle d’accès. Configurez les variables `PADDLE_*` et les identifiants de prix dans `.env`, puis exposez le webhook Paddle vers `POST /paddle/webhook` (géré par Cashier).
+BizManager intègre un MVP d’abonnement SaaS via **Laravel Cashier (Stripe)**. Une entreprise nouvellement créée démarre avec une période d’essai (`BILLING_TRIAL_DAYS`, 14 jours par défaut), puis doit disposer d’un abonnement actif pour accéder aux modules métier. Les routes d’abonnement (`/billing`) restent accessibles aux utilisateurs authentifiés pour régulariser la situation, et `BILLING_ENABLED=false` désactive temporairement le contrôle d’accès. Configurez les variables `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` et les identifiants de prix (`STRIPE_*_PRICE_ID`) dans `.env`, puis exposez le webhook Stripe vers `POST /stripe/webhook` (géré par Cashier). Créez un produit et deux prix (mensuel et annuel) par plan dans le dashboard Stripe, puis générez le webhook avec `php artisan cashier:webhook --url=https://votre-domaine/stripe/webhook` (ou manuellement depuis le dashboard, avec les événements `customer.subscription.*` et `customer.updated`). En développement, `stripe listen --forward-to http://127.0.0.1:8000/stripe/webhook` crée le secret local et relaie les événements.
 
 ## Déploiement en production
 

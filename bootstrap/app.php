@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'subscribed' => EnsureCompanyIsSubscribed::class,
         ]);
         $middleware->validateCsrfTokens(except: [
-            'paddle/*',
+            'stripe/*',
         ]);
         // Les autorisations sont gérées par les policies via le middleware « can ».
     })

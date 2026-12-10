@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Models\Company;
-use Laravel\Paddle\Subscription;
+use Laravel\Cashier\Subscription;
 
 class CompanySubscription
 {
@@ -14,9 +14,9 @@ class CompanySubscription
             return null;
         }
 
-        $priceIds = collect($subscription->items ?? [])->pluck('price_id')->filter()->all();
+        $priceIds = collect($subscription->items ?? [])->pluck('stripe_price')->filter()->all();
         if ($priceIds === []) {
-            $priceIds = array_filter([$subscription->items()->value('price_id')]);
+            $priceIds = array_filter([$subscription->stripe_price]);
         }
 
         foreach (config('billing.plans', []) as $key => $plan) {

@@ -6,7 +6,6 @@ use App\Support\CompanySubscription;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Laravel\Paddle\Checkout;
 use Throwable;
 
 class BillingController extends Controller
@@ -16,7 +15,7 @@ class BillingController extends Controller
         return $this->renderIndex($request);
     }
 
-    public function checkout(Request $request): View|RedirectResponse
+    public function checkout(Request $request): RedirectResponse
     {
         $company = $request->user()->company;
         abort_if($company === null, 403);
@@ -33,24 +32,46 @@ class BillingController extends Controller
             return back()->with('error', 'Ce plan n’est pas encore disponible. Contactez le support.');
         }
 
-        if (! config('cashier.api_key')) {
-            return back()->with('error', 'Paiement Paddle non configuré. Ajoutez PADDLE_* dans .env pour activer le checkout.');
+        if (! config('cashier.secret')) {
+            return back()->with('error', 'Paiement Stripe non configuré. Ajoutez STRIPE_SECRET dans .env pour activer le checkout.');
         }
 
         if (! $company->email) {
             $company->forceFill(['email' => $request->user()->email])->save();
         }
 
+        $activeSubscription = $company->subscription('default');
+
+        if ($activeSubscription !== null && $activeSubscription->valid()) {
+            if ($activeSubscription->hasPrice($priceId)) {
+                return back()->with('success', 'Ce plan est déjà actif sur votre abonnement.');
+            }
+
+            try {
+                $activeSubscription->swap($priceId);
+
+                return back()->with('success', 'Votre abonnement a été mis à jour. Le changement de plan sera appliqué à votre prochaine facture.');
+            } catch (Throwable $e) {
+                report($e);
+
+                return back()->with('error', 'Impossible de modifier l’abonnement Stripe. Réessayez ou contactez le support.');
+            }
+        }
+
         try {
-            $checkout = $company->subscribe($priceId, 'default')
-                ->returnTo(route('billing.index'));
+            $checkout = $company->newSubscription('default', $priceId)
+                ->checkout([
+                    'success_url' => route('billing.index').'?checkout=success',
+                    'cancel_url' => route('billing.index').'?checkout=cancel',
+                    'allow_promotion_codes' => true,
+                ]);
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Impossible de démarrer le checkout Paddle. Vérifiez la configuration Paddle.');
+            return back()->with('error', 'Impossible de démarrer le checkout Stripe. Vérifiez la configuration Stripe.');
         }
 
-        return $this->renderIndex($request, $checkout);
+        return $checkout->redirect();
     }
 
     public function portal(Request $request): RedirectResponse
@@ -58,25 +79,24 @@ class BillingController extends Controller
         $company = $request->user()->company;
         abort_if($company === null, 403);
 
-        $subscription = $company->subscription('default');
-        if ($subscription === null) {
-            return back()->with('error', 'Aucun abonnement Paddle actif à gérer.');
+        if ($company->subscription('default') === null) {
+            return back()->with('error', 'Aucun abonnement Stripe actif à gérer.');
         }
 
-        if (! config('cashier.api_key')) {
-            return back()->with('error', 'Configuration Paddle manquante.');
+        if (! config('cashier.secret')) {
+            return back()->with('error', 'Configuration Stripe manquante.');
         }
 
         try {
-            return $subscription->redirectToUpdatePaymentMethod();
+            return redirect()->away($company->billingPortalUrl(route('billing.index')));
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Impossible d’ouvrir le portail de facturation Paddle.');
+            return back()->with('error', 'Impossible d’ouvrir le portail de facturation Stripe.');
         }
     }
 
-    private function renderIndex(Request $request, ?Checkout $checkout = null): View
+    private function renderIndex(Request $request): View
     {
         $company = $request->user()->company;
         abort_if($company === null, 403);
@@ -96,7 +116,6 @@ class BillingController extends Controller
             'currentPlan' => $plan,
             'userLimit' => CompanySubscription::userLimit($company),
             'userCount' => $company->users()->count(),
-            'checkout' => $checkout,
         ]);
     }
 }

@@ -247,13 +247,15 @@ Les e-mails seront écrits dans `storage/logs/laravel.log` au lieu d’être ré
 | 15.3 | Ouvrir `/billing` | Statut, plan actuel et nombre d’utilisateurs cohérents | [ ] | |
 | 15.4 | Ajouter un utilisateur au-delà de la limite du plan | Refus avec message, aucun utilisateur créé | [ ] | |
 | 15.5 | S’inscrire avec un code d’invitation d’une entreprise sans abonnement ni essai | Refusé sur `join_code` | [ ] | |
-| 15.6 | Lancer un checkout sans clés Paddle configurées | Message d’erreur explicite, pas de page 500 | [ ] | |
-| 15.7 | Lancer un checkout avec des clés Paddle sandbox valides | Overlay Paddle affiché, retour vers `/billing` après paiement | [ ] | |
-| 15.8 | Envoyer un webhook Paddle signé vers `POST /paddle/webhook` | Webhook accepté, abonnement enregistré localement | [ ] | |
+| 15.6 | Lancer un checkout sans clés Stripe configurées | Message d’erreur explicite, pas de page 500 | [ ] | |
+| 15.7 | Lancer un checkout avec des clés Stripe de test valides | Redirection vers Stripe Checkout, retour vers `/billing` après paiement | [ ] | |
+| 15.8 | Envoyer un webhook Stripe signé vers `POST /stripe/webhook` | Webhook accepté, abonnement enregistré localement | [ ] | |
 | 15.9 | Exécuter `php artisan billing:backfill-trials --dry-run` | Entreprises concernées listées, base inchangée | [ ] | |
 | 15.10 | Exécuter `php artisan billing:backfill-trials` | Essai accordé aux entreprises sans abonnement ni essai | [ ] | |
+| 15.11 | Depuis `/billing`, choisir un autre plan alors qu’un abonnement est actif | Abonnement Stripe modifié, aucun second abonnement créé | [ ] | |
+| 15.12 | Depuis `/billing`, cliquer sur le plan déjà actif | Message informatif, aucun nouveau checkout | [ ] | |
 
-> **Note** : le webhook Paddle nécessite une URL publiquement accessible (ngrok ou équivalent en développement) et le secret `PADDLE_WEBHOOK_SECRET`. Utilisez des identifiants sandbox tant que `PADDLE_SANDBOX=true`.
+> **Note** : en développement, `stripe listen --forward-to http://127.0.0.1:8000/stripe/webhook` fournit le secret `STRIPE_WEBHOOK_SECRET` et relaie les événements. Utilisez les clés `pk_test_…` / `sk_test_…` tant que l’application n’est pas en production.
 
 ---
 

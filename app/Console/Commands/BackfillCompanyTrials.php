@@ -61,19 +61,6 @@ class BackfillCompanyTrials extends Command
             }
 
             $company->forceFill(['trial_ends_at' => $trialEndsAt])->save();
-
-            if (config('cashier.api_key') && method_exists($company, 'createAsCustomer')) {
-                $customer = $company->customer;
-                if ($customer) {
-                    $customer->update(['trial_ends_at' => $trialEndsAt]);
-                } else {
-                    $company->createAsCustomer([
-                        'name' => $company->name,
-                        'email' => $company->email,
-                        'trial_ends_at' => $trialEndsAt,
-                    ]);
-                }
-            }
         }
 
         $this->info($dryRun ? 'Aucune modification appliquée.' : 'Rattrapage terminé.');

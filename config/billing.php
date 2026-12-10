@@ -8,8 +8,8 @@ return [
         'starter' => [
             'name' => 'Starter',
             'description' => 'Pour démarrer et gérer l’essentiel.',
-            'monthly_price_id' => env('PADDLE_STARTER_MONTHLY_PRICE_ID'),
-            'yearly_price_id' => env('PADDLE_STARTER_YEARLY_PRICE_ID'),
+            'monthly_price_id' => env('STRIPE_STARTER_MONTHLY_PRICE_ID'),
+            'yearly_price_id' => env('STRIPE_STARTER_YEARLY_PRICE_ID'),
             'limits' => ['users' => 3],
             'features' => [
                 '1 entreprise',
@@ -20,8 +20,8 @@ return [
         'pro' => [
             'name' => 'Pro',
             'description' => 'Pour les équipes qui veulent piloter leur activité.',
-            'monthly_price_id' => env('PADDLE_PRO_MONTHLY_PRICE_ID'),
-            'yearly_price_id' => env('PADDLE_PRO_YEARLY_PRICE_ID'),
+            'monthly_price_id' => env('STRIPE_PRO_MONTHLY_PRICE_ID'),
+            'yearly_price_id' => env('STRIPE_PRO_YEARLY_PRICE_ID'),
             'limits' => ['users' => 10],
             'features' => [
                 'Jusqu’à 10 utilisateurs',
@@ -32,8 +32,8 @@ return [
         'business' => [
             'name' => 'Business',
             'description' => 'Pour les structures avec des besoins avancés.',
-            'monthly_price_id' => env('PADDLE_BUSINESS_MONTHLY_PRICE_ID'),
-            'yearly_price_id' => env('PADDLE_BUSINESS_YEARLY_PRICE_ID'),
+            'monthly_price_id' => env('STRIPE_BUSINESS_MONTHLY_PRICE_ID'),
+            'yearly_price_id' => env('STRIPE_BUSINESS_YEARLY_PRICE_ID'),
             'limits' => ['users' => null],
             'features' => [
                 'Utilisateurs illimités',

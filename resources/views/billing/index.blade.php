@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Abonnement')
 
@@ -26,13 +26,15 @@
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
 
-    @if ($checkout)
-        @paddleJS
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-3">Finaliser le paiement</h2>
-                <x-paddle-checkout :checkout="$checkout" :height="450" />
-            </div>
+    @if (request('checkout') === 'success')
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle me-2"></i>
+            Paiement confirmé. Votre abonnement sera activé dès réception de la confirmation Stripe.
+        </div>
+    @elseif (request('checkout') === 'cancel')
+        <div class="alert alert-warning">
+            <i class="bi bi-info-circle me-2"></i>
+            Paiement annulé. Vous pouvez choisir un plan à tout moment.
         </div>
     @endif
 
@@ -59,10 +61,16 @@
                     <div class="small text-muted">{{ $userCount }} utilisateur(s){{ $userLimit ? ' / '.$userLimit : '' }}</div>
                 </div>
                 <div class="col-md-3">
-                    <div class="text-muted small">Abonnement Paddle</div>
+                    <div class="text-muted small">Abonnement Stripe</div>
                     @if ($subscription)
-                        <div class="fw-semibold">{{ ucfirst($subscription->status) }}</div>
-                        <div class="small text-muted">Fin de période : {{ optional($subscription->ends_at)->format('d/m/Y') ?? 'Renouvellement automatique' }}</div>
+                        <div class="fw-semibold">{{ ucfirst($subscription->stripe_status) }}</div>
+                        <div class="small text-muted">
+                            @if ($subscription->ends_at)
+                                Fin de période : {{ $subscription->ends_at->format('d/m/Y') }}
+                            @else
+                                Renouvellement automatique
+                            @endif
+                        </div>
                     @else
                         <div class="text-muted">Aucun abonnement enregistré.</div>
                     @endif
@@ -71,10 +79,10 @@
         </div>
     </div>
 
-    @if (! config('cashier.api_key'))
+    @if (! config('cashier.secret'))
         <div class="alert alert-warning">
             <i class="bi bi-exclamation-triangle me-2"></i>
-            Paddle n'est pas encore configuré. Ajoutez les variables <code>PADDLE_*</code> dans <code>.env</code> pour activer le checkout réel.
+            Stripe n'est pas encore configuré. Ajoutez les variables <code>STRIPE_*</code> dans <code>.env</code> pour activer le checkout réel.
         </div>
     @endif
 
@@ -119,7 +127,7 @@
 
     <div class="alert alert-info mt-4 mb-0">
         <i class="bi bi-info-circle me-2"></i>
-        Configurez les IDs de prix Paddle via <code>PADDLE_*_PRICE_ID</code> et le webhook vers <code>{{ url('/paddle/webhook') }}</code>.
+        Configurez les prix Stripe via <code>STRIPE_*_PRICE_ID</code> et le webhook vers <code>{{ url('/stripe/webhook') }}</code>.
     </div>
 </div>
 @endsection

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Laravel\Paddle\Billable;
+use Laravel\Cashier\Billable;
 
 class Company extends Model
 {
@@ -20,6 +20,9 @@ class Company extends Model
         'email',
         'phone',
         'address',
+        'stripe_id',
+        'pm_type',
+        'pm_last_four',
         'trial_ends_at',
     ];
 

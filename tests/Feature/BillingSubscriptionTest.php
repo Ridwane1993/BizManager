@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Support\CompanySubscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Paddle\Subscription;
+use Stripe\Checkout\Session;
+use Stripe\StripeClient;
+use Stripe\Subscription;
 use Tests\TestCase;
 
 class BillingSubscriptionTest extends TestCase
@@ -26,24 +29,11 @@ class BillingSubscriptionTest extends TestCase
             'trial_ends_at' => now()->subDay(),
         ]);
 
-        if (method_exists($company, 'customer')) {
-            $company->customer()->create([
-                'paddle_id' => 'ctm_test_123',
-                'name' => 'Subscribed Co',
-                'email' => 'owner@example.com',
-                'trial_ends_at' => now()->subDay(),
-            ]);
-        }
-
-        if (method_exists($company, 'subscriptions')) {
-            $company->subscriptions()->create([
-                'type' => 'default',
-                'paddle_id' => 'sub_test_123',
-                'status' => Subscription::STATUS_ACTIVE,
-            ]);
-        } else {
-            $this->markTestSkipped('Cashier Paddle non installe: test abonnement actif ignore.');
-        }
+        $company->subscriptions()->create([
+            'type' => 'default',
+            'stripe_id' => 'sub_test_123',
+            'stripe_status' => 'active',
+        ]);
 
         $user = User::factory()->create([
             'company_id' => $company->id,
@@ -81,15 +71,6 @@ class BillingSubscriptionTest extends TestCase
             'trial_ends_at' => now()->addDays(7),
         ]);
 
-        if (method_exists($company, 'customer')) {
-            $company->customer()->create([
-                'paddle_id' => 'ctm_trial_123',
-                'name' => 'Trial Co',
-                'email' => 'trial@example.com',
-                'trial_ends_at' => now()->addDays(7),
-            ]);
-        }
-
         $user = User::factory()->create([
             'company_id' => $company->id,
             'role' => 'admin',
@@ -118,25 +99,20 @@ class BillingSubscriptionTest extends TestCase
             ->assertSee('Abonnement');
     }
 
-    public function test_checkout_renders_inline_paddle_checkout(): void
+    public function test_checkout_redirects_to_stripe_checkout(): void
     {
         config([
-            'billing.enabled' => true,
-            'billing.plans.starter.monthly_price_id' => 'pri_test_monthly',
-            'cashier.api_key' => 'test_api_key',
+            'billing.plans.starter.monthly_price_id' => 'price_test_monthly',
+            'cashier.secret' => 'sk_test_123',
         ]);
+
+        $this->fakeStripe();
 
         $company = Company::create([
             'name' => 'Checkout Co',
             'slug' => 'checkout-co',
             'email' => 'checkout@example.com',
             'trial_ends_at' => now()->subDay(),
-        ]);
-
-        $company->customer()->create([
-            'paddle_id' => 'ctm_checkout_123',
-            'name' => 'Checkout Co',
-            'email' => 'checkout@example.com',
         ]);
 
         $user = User::factory()->create([
@@ -149,10 +125,37 @@ class BillingSubscriptionTest extends TestCase
                 'plan' => 'starter',
                 'billing_period' => 'monthly',
             ])
-            ->assertOk()
-            ->assertSee('Paddle.Checkout.open', false)
-            ->assertSee('paddle-checkout-container', false)
-            ->assertSee('ctm_checkout_123', false);
+            ->assertRedirect('https://checkout.stripe.test/cs_test_123');
+
+        $this->assertNotNull($company->fresh()->stripe_id);
+    }
+
+    public function test_checkout_fails_gracefully_without_stripe_configuration(): void
+    {
+        config([
+            'billing.plans.starter.monthly_price_id' => 'price_test_monthly',
+            'cashier.secret' => null,
+        ]);
+
+        $company = Company::create([
+            'name' => 'Unconfigured Co',
+            'slug' => 'unconfigured-co',
+            'trial_ends_at' => now()->subDay(),
+        ]);
+
+        $user = User::factory()->create([
+            'company_id' => $company->id,
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('billing.index'))
+            ->post(route('billing.checkout'), [
+                'plan' => 'starter',
+                'billing_period' => 'monthly',
+            ])
+            ->assertRedirect(route('billing.index'))
+            ->assertSessionHas('error');
     }
 
     public function test_expired_company_without_subscription_cannot_accept_join_code(): void
@@ -180,7 +183,7 @@ class BillingSubscriptionTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'late@example.com']);
     }
 
-    public function test_non_admin_user_can_access_billing_and_checkout(): void
+    public function test_non_admin_user_can_access_billing(): void
     {
         $company = Company::create([
             'name' => 'Employee Billing Co',
@@ -197,6 +200,92 @@ class BillingSubscriptionTest extends TestCase
             ->get(route('billing.index'))
             ->assertOk()
             ->assertSee('Abonnement');
+    }
+
+    public function test_current_plan_is_detected_from_stripe_price(): void
+    {
+        config(['billing.plans.starter.monthly_price_id' => 'price_starter_monthly']);
+
+        $company = Company::create([
+            'name' => 'Plan Detection Co',
+            'slug' => 'plan-detection-co',
+        ]);
+
+        $company->subscriptions()->create([
+            'type' => 'default',
+            'stripe_id' => 'sub_plan_123',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_starter_monthly',
+        ]);
+
+        $this->assertSame('starter', CompanySubscription::currentPlanKey($company));
+    }
+
+    public function test_changing_plan_swaps_the_existing_stripe_subscription(): void
+    {
+        config([
+            'billing.plans.starter.monthly_price_id' => 'price_starter_monthly',
+            'billing.plans.pro.monthly_price_id' => 'price_pro_monthly',
+            'cashier.secret' => 'sk_test_123',
+        ]);
+
+        $this->fakeStripe();
+
+        $company = Company::create([
+            'name' => 'Swap Co',
+            'slug' => 'swap-co',
+            'stripe_id' => 'cus_test_123',
+        ]);
+
+        $subscription = $company->subscriptions()->create([
+            'type' => 'default',
+            'stripe_id' => 'sub_swap_123',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_starter_monthly',
+        ]);
+
+        $user = User::factory()->create([
+            'company_id' => $company->id,
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('billing.index'))
+            ->post(route('billing.checkout'), [
+                'plan' => 'pro',
+                'billing_period' => 'monthly',
+            ])
+            ->assertRedirect(route('billing.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('price_pro_monthly', $subscription->fresh()->stripe_price);
+        $this->assertSame(1, $company->subscriptions()->count());
+    }
+
+    public function test_selecting_the_current_plan_does_not_start_a_new_checkout(): void
+    {
+        config([
+            'billing.plans.starter.monthly_price_id' => 'price_starter_monthly',
+            'cashier.secret' => 'sk_test_123',
+        ]);
+
+        $company = Company::create([
+            'name' => 'Same Plan Co',
+            'slug' => 'same-plan-co',
+            'stripe_id' => 'cus_test_123',
+        ]);
+
+        $company->subscriptions()->create([
+            'type' => 'default',
+            'stripe_id' => 'sub_same_123',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_starter_monthly',
+        ]);
+
+        $user = User::factory()->create([
+            'company_id' => $company->id,
+            'role' => 'admin',
+        ]);
 
         $this->actingAs($user)
             ->from(route('billing.index'))
@@ -205,6 +294,118 @@ class BillingSubscriptionTest extends TestCase
                 'billing_period' => 'monthly',
             ])
             ->assertRedirect(route('billing.index'))
-            ->assertSessionHas('error');
+            ->assertSessionHas('success');
+
+        $this->assertSame(1, $company->subscriptions()->count());
+    }
+
+    public function test_portal_redirects_to_stripe_billing_portal(): void
+    {
+        config(['cashier.secret' => 'sk_test_123']);
+
+        $this->fakeStripe();
+
+        $company = Company::create([
+            'name' => 'Portal Co',
+            'slug' => 'portal-co',
+            'stripe_id' => 'cus_test_123',
+        ]);
+
+        $company->subscriptions()->create([
+            'type' => 'default',
+            'stripe_id' => 'sub_portal_123',
+            'stripe_status' => 'active',
+        ]);
+
+        $user = User::factory()->create([
+            'company_id' => $company->id,
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('billing.portal'))
+            ->assertRedirect('https://billing.stripe.test/session');
+    }
+
+    /**
+     * Remplace le client Stripe par un double en mémoire : aucun appel réseau.
+     */
+    private function fakeStripe(): void
+    {
+        $fake = new class
+        {
+            public object $customers;
+
+            public object $checkout;
+
+            public object $billingPortal;
+
+            public object $subscriptions;
+        };
+
+        $fake->customers = new class
+        {
+            public function create(array $options): object
+            {
+                return (object) ['id' => 'cus_test_123'];
+            }
+        };
+
+        $fake->checkout = (object) [
+            'sessions' => new class
+            {
+                public function create(array $payload): object
+                {
+                    return Session::constructFrom([
+                        'id' => 'cs_test_123',
+                        'url' => 'https://checkout.stripe.test/cs_test_123',
+                    ]);
+                }
+            },
+        ];
+
+        $fake->billingPortal = (object) [
+            'sessions' => new class
+            {
+                public function create(array $payload): array
+                {
+                    return ['url' => 'https://billing.stripe.test/session'];
+                }
+            },
+        ];
+
+        $fake->subscriptions = new class
+        {
+            public function retrieve(string $id): Subscription
+            {
+                return $this->payload($id, 'si_test_old');
+            }
+
+            public function update(string $id, array $payload): Subscription
+            {
+                return $this->payload($id, 'si_test_new');
+            }
+
+            private function payload(string $id, string $itemId): Subscription
+            {
+                return Subscription::constructFrom([
+                    'id' => $id,
+                    'status' => 'active',
+                    'items' => [
+                        'object' => 'list',
+                        'data' => [[
+                            'id' => $itemId,
+                            'price' => [
+                                'id' => 'price_pro_monthly',
+                                'product' => 'prod_test',
+                            ],
+                            'quantity' => 1,
+                        ]],
+                    ],
+                ]);
+            }
+        };
+
+        $this->app->bind(StripeClient::class, fn () => $fake);
     }
 }
