@@ -38,5 +38,6 @@
         <env name="STRIPE_SECRET" value=""/>
         <env name="STRIPE_WEBHOOK_SECRET" value=""/>
         <env name="CASHIER_CURRENCY" value="xof"/>
+        <env name="CASHIER_CURRENCY_LOCALE" value="fr"/>
     </php>
 </phpunit>

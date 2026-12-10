@@ -299,6 +299,65 @@ class BillingSubscriptionTest extends TestCase
         $this->assertSame(1, $company->subscriptions()->count());
     }
 
+    public function test_stripe_webhook_records_subscription_for_company(): void
+    {
+        config([
+            'cashier.webhook.secret' => 'whsec_test_123',
+            'billing.plans.starter.monthly_price_id' => 'price_starter_monthly',
+        ]);
+
+        $company = Company::create([
+            'name' => 'Webhook Co',
+            'slug' => 'webhook-co',
+            'stripe_id' => 'cus_webhook_123',
+            'trial_ends_at' => now()->subDay(),
+        ]);
+
+        $payload = json_encode([
+            'id' => 'evt_test_123',
+            'type' => 'customer.subscription.created',
+            'data' => [
+                'object' => [
+                    'id' => 'sub_webhook_123',
+                    'customer' => 'cus_webhook_123',
+                    'status' => 'active',
+                    'metadata' => ['type' => 'default'],
+                    'items' => [
+                        'data' => [[
+                            'id' => 'si_webhook_123',
+                            'price' => [
+                                'id' => 'price_starter_monthly',
+                                'product' => 'prod_test',
+                            ],
+                            'quantity' => 1,
+                        ]],
+                    ],
+                ],
+            ],
+        ]);
+
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test_123');
+
+        $this->call('POST', '/stripe/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+        ], $payload)->assertOk();
+
+        $this->assertDatabaseHas('subscriptions', [
+            'company_id' => $company->id,
+            'stripe_id' => 'sub_webhook_123',
+            'type' => 'default',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_starter_monthly',
+        ]);
+        $this->assertDatabaseHas('subscription_items', [
+            'stripe_id' => 'si_webhook_123',
+            'stripe_price' => 'price_starter_monthly',
+        ]);
+        $this->assertNull($company->fresh()->trial_ends_at);
+    }
+
     public function test_portal_redirects_to_stripe_billing_portal(): void
     {
         config(['cashier.secret' => 'sk_test_123']);
